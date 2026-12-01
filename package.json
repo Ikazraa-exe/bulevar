@@ -1,0 +1,25 @@
+{
+  "name": "bulevar",
+  "version": "2.0.0",
+  "description": "Bulevar — Floating Desktop Overlay & Daily Briefing Widget untuk wilayah Pontianak – Kubu Raya (Cuaca, Banjir Rob, 12 Live CCTV, Lalu Lintas, Berita Live)",
+  "main": "main.js",
+  "scripts": {
+    "prestart": "node setup-electron.js",
+    "start": "electron .",
+    "serve": "node server.js"
+  },
+  "keywords": [
+    "pontianak",
+    "kubu-raya",
+    "kalbar",
+    "widget",
+    "overlay",
+    "cctv-pontianak",
+    "bmkg"
+  ],
+  "author": "Daily Update Pontianak - Kubu Raya",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}

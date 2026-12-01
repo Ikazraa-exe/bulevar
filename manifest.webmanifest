@@ -1,0 +1,35 @@
+{
+  "name": "Bulevar — Pontianak & Kubu Raya",
+  "short_name": "Bulevar",
+  "description": "Widget & Overlay Briefing Harian Cuaca, Banjir Rob, 12 Live CCTV Lalu Lintas, Kualitas Udara, dan Berita Pontianak – Kubu Raya.",
+  "start_url": "./index.html?mode=widget",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "lang": "id-ID",
+  "categories": ["news", "weather", "navigation", "utilities"],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Pantau 12 Live CCTV",
+      "short_name": "Live CCTV",
+      "description": "Buka langsung pantauan CCTV Dishub Pontianak & ATCS Kubu Raya",
+      "url": "./index.html#section-traffic"
+    },
+    {
+      "name": "Cuaca & Banjir Rob",
+      "short_name": "Cuaca & Rob",
+      "description": "Cek cuaca Pontianak, Supadio Kubu Raya, dan pasang rob Kapuas",
+      "url": "./index.html#section-weather"
+    }
+  ]
+}

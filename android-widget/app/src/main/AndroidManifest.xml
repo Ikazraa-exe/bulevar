@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="id.kalbar.pontianakkuburaya.dailywidget">
+
+    <!-- Izin Internet untuk Live Cuaca Open-Meteo, RSS Berita & Stream CCTV Dishub Pontianak -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Izin Floating Overlay di atas aplikasi lain (Android System Alert Window) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
+    <application
+        android:allowBackup="true"
+        android:label="PTK-KKR Daily Widget"
+        android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <!-- 1. Main Activity (Full Briefing + Tombol Aktifkan Floating Overlay) -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- 2. Floating Overlay Service (Melayang di atas layar Android / Mode Mini & Expand) -->
+        <service
+            android:name=".OverlayWidgetService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse" />
+
+        <!-- 3. Native Android Home Screen AppWidget (Widget Beranda Android) -->
+        <receiver
+            android:name=".PontianakAppWidgetProvider"
+            android:exported="true"
+            android:label="Briefing Pontianak – Kubu Raya">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="id.kalbar.pontianakkuburaya.ACTION_REFRESH_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pontianak_widget_info" />
+        </receiver>
+
+    </application>
+</manifest>

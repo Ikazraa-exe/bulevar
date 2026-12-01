@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Build & dist
+dist/
+build/
+out/
+
+# Android / Gradle
+android-widget/.gradle/
+android-widget/**/build/
+android-widget/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Logs & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

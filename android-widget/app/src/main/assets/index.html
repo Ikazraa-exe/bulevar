@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Pontianak – Kubu Raya</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      /* Default kepekatan kaca 95% (bisa disesuaikan di Pengaturan) */
+      --widget-opacity: 0.95;
+    }
+
+    *, *::before, *::after {
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+    *::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
+
+    html, body {
+      max-inline-size: 100%;
+      min-block-size: 100dvh;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+      background-color: #0b0e14;
+      background-image: radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.08), transparent 45%),
+                        radial-gradient(circle at 85% 20%, rgba(148, 163, 184, 0.06), transparent 45%);
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html.is-desktop-overlay,
+    html.is-desktop-overlay body {
+      block-size: 100dvh;
+      overflow: hidden;
+      background: transparent !important;
+      background-image: none !important;
+    }
+
+    #widgetShell {
+      container: widget / inline-size;
+      display: flex;
+      flex-direction: column;
+      inline-size: 100%;
+      max-inline-size: 520px;
+      margin-inline: auto;
+      padding-block-start: calc(env(safe-area-inset-top, 0px) + 10px);
+      padding-block-end: calc(env(safe-area-inset-bottom, 0px) + 16px);
+      padding-inline: 12px;
+      gap: 10px;
+      box-sizing: border-box;
+    }
+
+    html.is-desktop-overlay #widgetShell {
+      max-inline-size: 100%;
+      block-size: 100dvh;
+      padding: 8px 10px;
+    }
+
+    html.is-mini-mode #widgetShell {
+      block-size: auto;
+    }
+
+    #topControlBar {
+      position: sticky;
+      inset-block-start: calc(env(safe-area-inset-top, 0px) + 8px);
+      flex: 0 0 auto;
+      z-index: 30;
+    }
+
+    html.is-desktop-overlay #topControlBar {
+      position: static;
+    }
+
+    #scrollBody {
+      flex: 1 1 auto;
+      min-block-size: 0;
+    }
+
+    html.is-desktop-overlay #scrollBody {
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+    }
+
+    html.is-mini-mode #scrollBody {
+      flex: 0 0 auto;
+      overflow: hidden;
+    }
+
+    /* Defer rendering untuk section di bawah fold agar scroll mobile mulus 60-120fps */
+    .deferred-section {
+      content-visibility: auto;
+      contain-intrinsic-size: auto none auto 360px;
+    }
+
+    /* Bento Grid Responsif: 1 kolom di mobile/standar, 2 kolom saat ditarik melebar horizontal */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding-block-end: 10px;
+    }
+
+    .traffic-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .cctv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 6px;
+    }
+
+    @container widget (inline-size > 700px) {
+      .bento-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: start;
+      }
+      .span-wide {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @container widget (inline-size < 360px) {
+      .traffic-grid,
+      .cctv-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Gaya Kaca Minimalis (visionOS Glassmorphism — lembut, bersih, hairline border) */
+    .glass-card {
+      background: linear-gradient(
+        155deg,
+        rgba(30, 36, 48, var(--widget-opacity)) 0%,
+        rgba(17, 21, 30, calc(var(--widget-opacity) * 0.96)) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-top-color: rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 12px 28px -10px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+    }
+
+    html.is-desktop-overlay .glass-card {
+      backdrop-filter: blur(24px) saturate(155%);
+      -webkit-backdrop-filter: blur(24px) saturate(155%);
+    }
+
+    /* Permukaan sekunder lembut tanpa nested backdrop-filter agar mobile tetap 60-120fps */
+    .glass-tile {
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .glass-tile:hover {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .glass-pill:hover {
+      background: rgba(255, 255, 255, 0.13);
+    }
+    .glass-pill-active {
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+
+    .drag-region { -webkit-app-region: drag; }
+    .no-drag { -webkit-app-region: no-drag; }
+
+    /* Custom 8-Way Resize Handles (Desktop Electron) */
+    .resize-zone {
+      display: none;
+      position: fixed;
+      z-index: 9999;
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-app-region: no-drag;
+    }
+    html.is-desktop-overlay .resize-zone { display: block; }
+    .resize-zone[data-dir="n"]  { inset-block-start: 0; inset-inline: 12px; block-size: 7px; cursor: ns-resize; }
+    .resize-zone[data-dir="s"]  { inset-block-end: 0; inset-inline: 12px; block-size: 8px; cursor: ns-resize; }
+    .resize-zone[data-dir="w"]  { inset-inline-start: 0; inset-block: 12px; inline-size: 8px; cursor: ew-resize; }
+    .resize-zone[data-dir="e"]  { inset-inline-end: 0; inset-block: 12px; inline-size: 8px; cursor: ew-resize; }
+    .resize-zone[data-dir="nw"] { inset-block-start: 0; inset-inline-start: 0; inline-size: 14px; block-size: 14px; cursor: nwse-resize; }
+    .resize-zone[data-dir="ne"] { inset-block-start: 0; inset-inline-end: 0; inline-size: 14px; block-size: 14px; cursor: nesw-resize; }
+    .resize-zone[data-dir="sw"] { inset-block-end: 0; inset-inline-start: 0; inline-size: 14px; block-size: 14px; cursor: nesw-resize; }
+    .resize-zone[data-dir="se"] {
+      inset-block-end: 0;
+      inset-inline-end: 0;
+      inline-size: 18px;
+      block-size: 18px;
+      cursor: nwse-resize;
+    }
+    .resize-zone[data-dir="se"]::after {
+      content: '';
+      position: absolute;
+      inset-block-end: 5px;
+      inset-inline-end: 5px;
+      inline-size: 7px;
+      block-size: 7px;
+      border-inline-end: 2px solid rgba(255, 255, 255, 0.35);
+      border-block-end: 2px solid rgba(255, 255, 255, 0.35);
+      border-bottom-right-radius: 3px;
+      pointer-events: none;
+    }
+
+    dialog:modal { overscroll-behavior: contain; }
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background-color: rgba(5, 8, 15, 0.45);
+      border-radius: 24px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, ::before, ::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 8-Way Resize Handles (Desktop Overlay) -->
+  <div class="resize-zone" data-dir="n" aria-hidden="true"></div>
+  <div class="resize-zone" data-dir="s" aria-hidden="true"></div>
+  <div class="resize-zone" data-dir="w" aria-hidden="true"></div>
+  <div class="resize-zone" data-dir="e" aria-hidden="true"></div>
+  <div class="resize-zone" data-dir="nw" aria-hidden="true"></div>
+  <div class="resize-zone" data-dir="ne" aria-hidden="true"></div>
+  <div class="resize-zone" data-dir="sw" aria-hidden="true"></div>
+  <div class="resize-zone" data-dir="se" title="Tarik untuk mengubah ukuran" aria-hidden="true"></div>
+
+  <div id="widgetShell">
+
+    <!-- FLOATING PILL TOP BAR (Sticky / Diam saat di-scroll) -->
+    <nav id="topControlBar" aria-label="Kontrol Overlay" class="glass-card rounded-full px-3.5 py-2 flex items-center justify-between gap-2 drag-region">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <span class="relative flex h-2.5 w-2.5 shrink-0" role="status" aria-label="Online" title="Online">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+        </span>
+        <!-- Font style jam disamakan dengan suhu cuaca (Inter semibold + tabular-nums) -->
+        <span id="liveClockWib" class="text-xs font-sans font-semibold tracking-tight tabular-nums text-white shrink-0">
+          --:--:-- WIB
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1.5 no-drag shrink-0">
+        <!-- Tombol Icon Minimize / Maximize (menggantikan teks MIN/MAX) -->
+        <button
+          id="toggleMiniModeBtn"
+          type="button"
+          class="glass-pill rounded-full p-1.5 text-white/80 hover:text-white flex items-center justify-center"
+          aria-pressed="false"
+          aria-label="Minimize overlay"
+          title="Minimize"
+        >
+          <svg id="iconMinimize" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+          </svg>
+          <svg id="iconMaximize" class="hidden w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h6v6" />
+            <path d="M9 21H3v-6" />
+            <path d="M21 3l-7 7" />
+            <path d="M3 21l7-7" />
+          </svg>
+        </button>
+
+        <button
+          id="refreshDataBtn"
+          type="button"
+          class="glass-pill rounded-full p-1.5 text-white/80 hover:text-white flex items-center justify-center"
+          aria-label="Segarkan data"
+          title="Segarkan"
+        >
+          <svg id="refreshIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+        </button>
+
+        <button
+          id="pinOverlayBtn"
+          type="button"
+          class="hidden glass-pill rounded-full p-1.5 text-white/70 hover:text-white items-center justify-center"
+          aria-pressed="false"
+          aria-label="Pin di atas aplikasi"
+          title="Pin di atas aplikasi"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 17v5" />
+            <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" />
+          </svg>
+        </button>
+
+        <button
+          id="minimizeOverlayBtn"
+          type="button"
+          class="hidden glass-pill rounded-full w-6 h-6 text-[11px] font-semibold text-white/70 hover:text-rose-300 flex items-center justify-center"
+          aria-label="Sembunyikan ke System Tray"
+          title="Tutup ke Tray"
+        >
+          ✕
+        </button>
+      </div>
+    </nav>
+
+    <main id="scrollBody">
+
+      <!-- MODE MINI: SUPER CLEAN FLOATING GLASS PILL -->
+      <section id="miniPillContainer" aria-label="Ringkasan Mini" class="hidden glass-card rounded-[26px] p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <div class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl glass-tile text-white">
+              <svg id="miniWeatherIcon" class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+                <path d="M8 19v1" /><path d="M12 17v1" /><path d="M16 19v1" />
+              </svg>
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex flex-wrap items-baseline gap-2">
+                <span id="miniTempText" class="text-2xl font-semibold tracking-tight text-white">29°C</span>
+                <span id="miniZoneText" class="text-xs font-medium text-sky-300">Pontianak</span>
+              </div>
+              <p id="miniSubText" class="text-[11px] text-white/65 leading-snug break-words">
+                Berawan &bull; Hujan 90%
+              </p>
+            </div>
+          </div>
+
+          <button
+            id="miniSwitchCityBtn"
+            type="button"
+            class="glass-pill rounded-full px-3 py-1.5 text-[11px] font-semibold text-white shrink-0 flex items-center gap-1.5"
+            aria-label="Ganti kota Pontianak atau Kubu Raya"
+          >
+            <span aria-hidden="true">⇄</span>
+            <span id="miniSwitchCityLabel">Kubu Raya</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-[11px]">
+          <div class="glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-1">
+            <span class="text-white/55">AQI</span>
+            <span id="miniAqiBadge" class="font-semibold text-emerald-300">59</span>
+          </div>
+          <div class="glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-1">
+            <span class="text-white/55">Rob</span>
+            <span class="font-semibold text-amber-300">1.9m</span>
+          </div>
+          <div class="glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-1">
+            <span class="text-white/55">CCTV</span>
+            <span id="miniCctvBadge" class="font-semibold text-rose-300">12 LIVE</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- MODE PENUH: CLEAN MINIMALIST BENTO DASHBOARD -->
+      <div id="fullWidgetContainer" class="bento-grid">
+
+        <!-- 1. KARTU CUACA HARI INI (Terinspirasi visionOS Weather Card) -->
+        <section id="section-weather" aria-label="Cuaca Hari Ini" class="glass-card rounded-[26px] p-4 sm:p-5 space-y-4">
+          <!-- Baris Header: Cuaca Hari Ini (kiri) & Tanggal (kanan) -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h1 class="text-sm font-semibold text-white/90 tracking-tight">Cuaca Hari Ini</h1>
+            <div class="text-right">
+              <p id="currentDayLabel" class="text-sm font-semibold text-white leading-tight">Selasa</p>
+              <p id="currentDateShortLabel" class="text-[11px] text-white/55 leading-tight">1 Des 2026</p>
+            </div>
+          </div>
+
+          <!-- Switcher Kota Minimalis (Segmented Pill) -->
+          <div class="inline-flex rounded-full bg-white/[0.06] border border-white/10 p-0.5" role="group" aria-label="Pilih wilayah">
+            <button type="button" data-zone="pontianak" class="weather-zone-btn rounded-full px-3.5 py-1 text-xs font-semibold text-white bg-white/15 transition">
+              Pontianak
+            </button>
+            <button type="button" data-zone="kuburaya" class="weather-zone-btn rounded-full px-3.5 py-1 text-xs font-medium text-white/60 hover:text-white transition">
+              Kubu Raya
+            </button>
+          </div>
+
+          <!-- Suhu Utama & Kondisi Singkat -->
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3.5 min-w-0">
+              <div class="text-white/90 shrink-0" aria-hidden="true">
+                <svg class="w-11 h-11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+                  <path d="M8 19v1" stroke="#7dd3fc" />
+                  <path d="M12 17v1" stroke="#7dd3fc" />
+                  <path d="M16 19v1" stroke="#7dd3fc" />
+                </svg>
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-baseline gap-2 flex-wrap">
+                  <span id="mainTempValue" class="text-4xl font-semibold tracking-tight text-white leading-none">29°C</span>
+                  <span id="feelsLikeLabel" class="text-xs text-white/55">Terasa 34°</span>
+                </div>
+                <p id="mainWeatherDesc" class="text-xs text-white/75 mt-1.5 leading-snug break-words">Berawan tebal</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span id="tempRangeValue" class="text-xs font-medium text-white/75">24° – 31°</span>
+              <p class="text-[11px] text-amber-300/90 mt-1">Rob 07–10 • 1.9m</p>
+            </div>
+          </div>
+
+          <!-- 3 Metrik Ringkas Tanpa Box Berat (Seperti Referensi) -->
+          <div class="grid grid-cols-3 gap-2 pt-3 border-t border-white/10">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-sky-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+              </svg>
+              <div class="min-w-0">
+                <p id="humidityValue" class="text-xs font-semibold text-white leading-tight">83%</p>
+                <p class="text-[10px] text-white/50">Lembap</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-indigo-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M16 13v8M8 13v8M12 15v8M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25" />
+              </svg>
+              <div class="min-w-0">
+                <p id="rainProbValue" class="text-xs font-semibold text-white leading-tight">90%</p>
+                <p class="text-[10px] text-white/50">Hujan</p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-emerald-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2" />
+                <path d="M9.6 4.6A2 2 0 1 1 11 8H2" />
+                <path d="M12.6 19.4A2 2 0 1 0 14 16H2" />
+              </svg>
+              <div class="min-w-0">
+                <p id="aqiValue" class="text-xs font-semibold text-emerald-300 leading-tight">59 • Baik</p>
+                <p class="text-[10px] text-white/50">Udara AQI</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Prakiraan 4 Hari Ringkas (Seperti Referensi Sat/Sun/Mon/Tue) -->
+          <div id="forecastStrip" class="grid grid-cols-4 gap-1.5 pt-1">
+            <div class="glass-pill-active rounded-2xl py-2 px-1 text-center">
+              <p class="text-[11px] font-semibold">Hari Ini</p>
+              <p class="text-sm my-0.5" aria-hidden="true">🌧️</p>
+              <p class="text-[10px] text-white/85">31° | 24°</p>
+            </div>
+            <div class="glass-tile rounded-2xl py-2 px-1 text-center">
+              <p class="text-[11px] text-white/75">Besok</p>
+              <p class="text-sm my-0.5" aria-hidden="true">🌦️</p>
+              <p class="text-[10px] text-white/65">31° | 24°</p>
+            </div>
+            <div class="glass-tile rounded-2xl py-2 px-1 text-center">
+              <p class="text-[11px] text-white/75">Lusa</p>
+              <p class="text-sm my-0.5" aria-hidden="true">⛈️</p>
+              <p class="text-[10px] text-white/65">30° | 24°</p>
+            </div>
+            <div class="glass-tile rounded-2xl py-2 px-1 text-center">
+              <p class="text-[11px] text-white/75">+3 Hr</p>
+              <p class="text-sm my-0.5" aria-hidden="true">⛅</p>
+              <p class="text-[10px] text-white/65">31° | 24°</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. KARTU LALU LINTAS (Status Ringkas Real-Time Google Maps — Tanpa Paragraf Panjang) -->
+        <section id="section-traffic" aria-label="Lalu Lintas" class="glass-card rounded-[26px] p-4 sm:p-5 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-white/90 tracking-tight">Lalu Lintas</h2>
+            <div class="flex items-center gap-2">
+              <span id="trafficUpdatedBadge" class="text-[11px] font-mono text-white/50">Memuat...</span>
+              <button
+                id="refreshTrafficBtn"
+                type="button"
+                class="glass-pill rounded-full w-6 h-6 text-[11px] text-white/75 hover:text-white flex items-center justify-center"
+                aria-label="Segarkan status lalu lintas"
+                title="Update Traffic"
+              >
+                ↻
+              </button>
+            </div>
+          </div>
+
+          <!-- Grid 2 Kolom Minimalis: Hanya Nama Jalan + Status (Macet / Padat / Lancar) -->
+          <div id="trafficCorridorList" class="traffic-grid">
+            <div class="glass-tile rounded-2xl p-3 col-span-full text-xs text-white/60">
+              Memeriksa Google Maps Traffic...
+            </div>
+          </div>
+
+          <!-- Bagian CCTV Ringkas (Hanya LIVE/OFF + Nama Lokasi) -->
+          <div class="pt-3 border-t border-white/10 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-xs font-semibold text-white/85">CCTV</h3>
+                <span id="cctvCountBadge" class="text-[11px] text-white/45">12</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1" role="group" aria-label="Filter CCTV">
+                <button type="button" data-area="all" class="cctv-area-chip glass-pill-active rounded-full px-2.5 py-0.5 text-[10px] font-semibold">Semua</button>
+                <button type="button" data-area="tenggara" class="cctv-area-chip glass-pill rounded-full px-2.5 py-0.5 text-[10px] text-white/70">Kapuas</button>
+                <button type="button" data-area="pusat" class="cctv-area-chip glass-pill rounded-full px-2.5 py-0.5 text-[10px] text-white/70">Pusat</button>
+                <button type="button" data-area="barat" class="cctv-area-chip glass-pill rounded-full px-2.5 py-0.5 text-[10px] text-white/70">Barat</button>
+              </div>
+            </div>
+
+            <search aria-label="Cari CCTV">
+              <input
+                id="cctvSearchInput"
+                type="search"
+                placeholder="Cari lokasi CCTV..."
+                aria-label="Cari lokasi CCTV"
+                class="w-full rounded-full bg-white/[0.05] border border-white/10 px-3.5 py-1.5 text-xs text-white placeholder-white/40 focus:outline-none focus:border-white/30"
+              />
+            </search>
+
+            <div id="cctvGrid" class="cctv-grid">
+              <div data-video-id="vb8Rxa9NKgQ" data-area="tenggara" data-name="bundaran digulis untan 2" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Bundaran Digulis Untan 2</p>
+                </div>
+                <button type="button" data-video-id="vb8Rxa9NKgQ" data-video-title="Bundaran Digulis Untan 2" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Bundaran Digulis Untan 2">▶</button>
+              </div>
+
+              <div data-video-id="EwxjPFnUDJI" data-area="tenggara" data-name="jembatan tol kapuas 1 cam 1" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Jembatan Kapuas 1 (Cam 1)</p>
+                </div>
+                <button type="button" data-video-id="EwxjPFnUDJI" data-video-title="Jembatan Kapuas 1 (Cam 1)" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Jembatan Kapuas 1 Cam 1">▶</button>
+              </div>
+
+              <div data-video-id="cNnBLil3Tak" data-area="tenggara" data-name="duplikasi jembatan kapuas 1 cam 2" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Duplikasi Kapuas 1 (Cam 2)</p>
+                </div>
+                <button type="button" data-video-id="cNnBLil3Tak" data-video-title="Duplikasi Kapuas 1 (Cam 2)" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Duplikasi Kapuas 1 Cam 2">▶</button>
+              </div>
+
+              <div data-video-id="Pi545EhtGSE" data-area="tenggara" data-name="imam bonjol depan spbu" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Imam Bonjol (SPBU)</p>
+                </div>
+                <button type="button" data-video-id="Pi545EhtGSE" data-video-title="Imam Bonjol (Depan SPBU)" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Imam Bonjol">▶</button>
+              </div>
+
+              <div data-video-id="0MPcOeZnXU4" data-area="pusat" data-name="simpang pasar flamboyan" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Simpang Flamboyan</p>
+                </div>
+                <button type="button" data-video-id="0MPcOeZnXU4" data-video-title="Simpang Pasar Flamboyan" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Simpang Flamboyan">▶</button>
+              </div>
+
+              <div data-video-id="VsTBboCV6Po" data-area="barat" data-name="kota baru depan spbu bundaran" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Bundaran Kota Baru</p>
+                </div>
+                <button type="button" data-video-id="VsTBboCV6Po" data-video-title="Bundaran Kota Baru" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Bundaran Kota Baru">▶</button>
+              </div>
+
+              <div data-video-id="MxlqkY5SVeU" data-area="pusat" data-name="parit besar" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Parit Besar</p>
+                </div>
+                <button type="button" data-video-id="MxlqkY5SVeU" data-video-title="Parit Besar" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Parit Besar">▶</button>
+              </div>
+
+              <div data-video-id="JkmQMsXiMEs" data-area="pusat" data-name="simpang pattimura" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Simpang Pattimura</p>
+                </div>
+                <button type="button" data-video-id="JkmQMsXiMEs" data-video-title="Simpang Pattimura" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Simpang Pattimura">▶</button>
+              </div>
+
+              <div data-video-id="eXTJ8_uVko8" data-area="pusat" data-name="jl rahadi oesman" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Jl. Rahadi Oesman</p>
+                </div>
+                <button type="button" data-video-id="eXTJ8_uVko8" data-video-title="Jl. Rahadi Oesman" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Jl. Rahadi Oesman">▶</button>
+              </div>
+
+              <div data-video-id="FXbPcHsjtgE" data-area="pusat" data-name="jl sultan muhammad senghie 1" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Jl. Sultan M. Senghie 1</p>
+                </div>
+                <button type="button" data-video-id="FXbPcHsjtgE" data-video-title="Jl. Sultan Muhammad Senghie 1" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Jl. Sultan M. Senghie 1">▶</button>
+              </div>
+
+              <div data-video-id="2MwCtKS2i_U" data-area="barat" data-name="simpang urai bawadi suwignyo" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Urai Bawadi – Suwignyo</p>
+                </div>
+                <button type="button" data-video-id="2MwCtKS2i_U" data-video-title="Simpang Urai Bawadi – Suwignyo" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Urai Bawadi Suwignyo">▶</button>
+              </div>
+
+              <div data-video-id="Q2UT5IguUP8" data-area="barat" data-name="simpang dr wahidin dansen" class="cctv-item glass-tile rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5"><span class="cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0"></span><span class="cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300">LIVE</span></div>
+                  <p class="text-xs font-medium text-white/95 leading-snug mt-0.5 break-words">Dr. Wahidin – Dansen</p>
+                </div>
+                <button type="button" data-video-id="Q2UT5IguUP8" data-video-title="Simpang Dr. Wahidin – Dansen" class="watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0" aria-label="Putar Dr. Wahidin Dansen">▶</button>
+              </div>
+            </div>
+
+            <p id="cctvEmptyMsg" class="hidden text-center text-xs text-white/50 py-2">Tidak ditemukan.</p>
+
+            <!-- Tautan Portal Resmi Ringkas 1 Baris -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-white/50">
+              <span>Portal:</span>
+              <div class="flex flex-wrap items-center gap-2.5">
+                <a href="https://embedpanda.pontianak.go.id/" target="_blank" rel="noopener noreferrer" class="text-white/75 hover:text-sky-300 transition">PANDA ↗</a>
+                <a href="https://trafficlightprovkalbar.id/" target="_blank" rel="noopener noreferrer" class="text-white/75 hover:text-emerald-300 transition">ATCS Kalbar ↗</a>
+                <a href="https://www.bmkg.go.id/cuaca/prakiraan-cuaca/61.71" target="_blank" rel="noopener noreferrer" class="text-white/75 hover:text-sky-300 transition">BMKG ↗</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. KARTU GOOGLE NEWS (3 Berita Terbaru, Minimalis & Bersih) -->
+        <section id="section-news" aria-label="Google News" class="span-wide deferred-section glass-card rounded-[26px] p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-white/90 tracking-tight">Google News</h2>
+            <div class="flex items-center gap-2">
+              <span id="liveRssTimestamp" class="text-[11px] font-mono text-white/45">Memuat...</span>
+              <button
+                id="fetchLiveNewsBtn"
+                type="button"
+                class="glass-pill rounded-full w-6 h-6 text-[11px] text-white/75 hover:text-white flex items-center justify-center"
+                aria-label="Segarkan Google News"
+                title="Update Berita"
+              >
+                ↻
+              </button>
+            </div>
+          </div>
+
+          <!-- 3 Berita Terbaru Terurut Paling Baru di Atas (Clean Divider List) -->
+          <div id="liveRssList" class="divide-y divide-white/10">
+            <p class="py-2 text-xs text-white/50">Memuat 3 berita terbaru...</p>
+          </div>
+
+          <!-- Sorotan Pilihan Ringkas (Bisa dibuka saat butuh) -->
+          <details name="bottom-drawer" class="pt-2 border-t border-white/10">
+            <summary class="cursor-pointer text-xs font-medium text-white/70 hover:text-white flex items-center justify-between">
+              <span>Sorotan Pilihan</span>
+              <span class="text-[10px] text-white/45">4 info</span>
+            </summary>
+            <div class="mt-2.5 divide-y divide-white/10 text-xs">
+              <div class="py-2 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <a href="https://www.detik.com/tag/pontianak" target="_blank" rel="noopener noreferrer" class="font-medium text-white/90 hover:text-sky-300 leading-snug block break-words">Peringatan Banjir Rob &amp; Hujan Lebat Pontianak–Kubu Raya</a>
+                  <p class="text-[11px] text-white/50 mt-0.5">BMKG / detikKalimantan &bull; 28 Nov 2026</p>
+                </div>
+                <span class="text-[10px] text-sky-300 shrink-0">Lokal</span>
+              </div>
+              <div class="py-2 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <a href="https://pontianak.tribunnews.com/" target="_blank" rel="noopener noreferrer" class="font-medium text-white/90 hover:text-sky-300 leading-snug block break-words">Daftar UMK Kalbar 14 Daerah (Berlaku 1 Jan)</a>
+                  <p class="text-[11px] text-white/50 mt-0.5">Tribun Pontianak &bull; 28 Nov 2026</p>
+                </div>
+                <span class="text-[10px] text-sky-300 shrink-0">Lokal</span>
+              </div>
+              <div class="py-2 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <a href="https://pontianak.tribunnews.com/" target="_blank" rel="noopener noreferrer" class="font-medium text-white/90 hover:text-sky-300 leading-snug block break-words">Update BSU &amp; Formasi / Passing Grade SKD CPNS</a>
+                  <p class="text-[11px] text-white/50 mt-0.5">Tribun Pontianak &bull; 28 Nov 2026</p>
+                </div>
+                <span class="text-[10px] text-emerald-300 shrink-0">Nasional</span>
+              </div>
+              <div class="py-2 flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <a href="https://kalbar.antaranews.com/" target="_blank" rel="noopener noreferrer" class="font-medium text-white/90 hover:text-sky-300 leading-snug block break-words">Dinamika Tarif Dagang AS–Vietnam &amp; Ekspor ASEAN</a>
+                  <p class="text-[11px] text-white/50 mt-0.5">ANTARA Kalbar &bull; 28 Nov 2026</p>
+                </div>
+                <span class="text-[10px] text-violet-300 shrink-0">Global</span>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- 4. BAR UTILITAS BAWAH (Nomor Darurat & Pengaturan) -->
+        <section aria-label="Utilitas" class="span-wide deferred-section glass-card rounded-[26px] px-4 py-3 space-y-2">
+          <details name="bottom-drawer">
+            <summary class="cursor-pointer text-xs font-medium text-white/80 hover:text-white flex items-center justify-between">
+              <span>🚑 Nomor Darurat</span>
+              <span class="text-[10px] text-white/45">Buka</span>
+            </summary>
+            <div class="mt-2.5 pt-2.5 border-t border-white/10 grid grid-cols-2 gap-2 text-[11px]">
+              <div class="glass-tile rounded-xl p-2"><span class="text-white/55 block">Darurat / Polisi</span><span class="font-semibold tabular-nums text-white">112 / 110</span></div>
+              <div class="glass-tile rounded-xl p-2"><span class="text-white/55 block">Damkar / SAR</span><span class="font-semibold tabular-nums text-white">113 / 115</span></div>
+              <div class="glass-tile rounded-xl p-2"><span class="text-white/55 block">PLN / PDAM</span><span class="font-semibold tabular-nums text-white">123</span></div>
+              <div class="glass-tile rounded-xl p-2"><span class="text-white/55 block">Ambulans / PSC</span><span class="font-semibold tabular-nums text-white">119</span></div>
+            </div>
+          </details>
+
+          <div class="h-px bg-white/10"></div>
+
+          <details name="bottom-drawer">
+            <summary class="cursor-pointer text-xs font-medium text-white/80 hover:text-white flex items-center justify-between">
+              <span>⚙️ Pengaturan</span>
+              <span id="opacitySummaryBadge" class="text-[10px] tabular-nums text-white/50">95%</span>
+            </summary>
+            <div class="mt-3 pt-2.5 border-t border-white/10 space-y-3 text-xs">
+              <div class="flex items-center justify-between gap-3">
+                <label for="opacityRangeInput" class="text-white/75">Kepekatan: <span id="opacityPercentText" class="font-mono text-white">95%</span></label>
+                <input id="opacityRangeInput" type="range" min="20" max="100" value="95" class="w-36 accent-sky-400 cursor-pointer" />
+              </div>
+
+              <div id="desktopSizeControls" class="hidden space-y-2 pt-2 border-t border-white/10">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" data-preset-w="390" data-preset-h="680" class="size-preset-btn glass-pill rounded-full px-2.5 py-1 text-[10px] text-white/85">Kompak</button>
+                  <button type="button" data-preset-w="490" data-preset-h="790" class="size-preset-btn glass-pill-active rounded-full px-2.5 py-1 text-[10px] font-semibold">Standar</button>
+                  <button type="button" data-preset-w="880" data-preset-h="720" class="size-preset-btn glass-pill rounded-full px-2.5 py-1 text-[10px] text-white/85">Lebar 2-Kolom</button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div class="glass-tile rounded-xl p-2 flex items-center justify-between gap-2">
+                    <label for="widthRangeInput" class="text-[10px] text-white/65">W <span id="widthPxText" class="font-mono text-white">490</span></label>
+                    <input id="widthRangeInput" type="range" min="340" max="1200" value="490" class="w-20 accent-sky-400 cursor-pointer" />
+                  </div>
+                  <div class="glass-tile rounded-xl p-2 flex items-center justify-between gap-2">
+                    <label for="heightRangeInput" class="text-[10px] text-white/65">H <span id="heightPxText" class="font-mono text-white">790</span></label>
+                    <input id="heightRangeInput" type="range" min="340" max="1080" value="790" class="w-20 accent-sky-400 cursor-pointer" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </details>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL LIVE CCTV PLAYER -->
+  <dialog id="cctvModal" closedby="any" aria-labelledby="cctvModalTitle" class="w-[94%] max-w-[520px] rounded-[26px] glass-card text-white p-0 shadow-2xl">
+    <div class="p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="h-2 w-2 rounded-full bg-rose-500 shrink-0"></span>
+          <h1 id="cctvModalTitle" class="text-sm font-semibold text-white break-words">Live CCTV</h1>
+        </div>
+        <form method="dialog">
+          <button type="submit" value="close" autofocus class="glass-pill rounded-full px-3 py-1 text-xs font-medium text-white">Tutup</button>
+        </form>
+      </div>
+      <div class="relative w-full overflow-hidden rounded-2xl bg-black aspect-video border border-white/15">
+        <iframe id="cctvIframe" title="Siaran Langsung CCTV" class="w-full h-full block" src="about:blank" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+      <div class="flex items-center justify-end">
+        <a id="cctvExternalLink" href="https://www.youtube.com/@CCTVDISHUBKOTAPONTIANAK/streams" target="_blank" rel="noopener noreferrer" class="glass-pill rounded-full px-3 py-1 text-xs text-sky-300 hover:text-white">
+          Buka YouTube ↗
+        </a>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const weatherZones = {
+      pontianak: {
+        name: 'Pontianak',
+        lat: -0.0263,
+        lon: 109.3425,
+        temp: 29,
+        feelsLike: 34,
+        range: '24° – 31°',
+        rainProb: '90%',
+        humidity: '83%',
+        aqi: '59 • Sedang',
+        aqiNum: '59',
+        desc: 'Berawan tebal',
+        forecast: []
+      },
+      kuburaya: {
+        name: 'Kubu Raya',
+        lat: -0.1277,
+        lon: 109.3941,
+        temp: 29,
+        feelsLike: 33,
+        range: '23° – 31°',
+        rainProb: '88%',
+        humidity: '85%',
+        aqi: '54 • Sedang',
+        aqiNum: '54',
+        desc: 'Berawan • Potensi hujan',
+        forecast: []
+      }
+    };
+
+    let activeZone = 'pontianak';
+    let activeCctvArea = 'all';
+    let isMiniMode = false;
+
+    function wmoToInfo(code) {
+      if (code === 0) return { text: 'Cerah', icon: '☀️' };
+      if (code <= 2) return { text: 'Cerah berawan', icon: '⛅' };
+      if (code === 3) return { text: 'Berawan tebal', icon: '☁️' };
+      if (code <= 48) return { text: 'Berkabut', icon: '🌫️' };
+      if (code <= 55) return { text: 'Gerimis', icon: '🌦️' };
+      if (code <= 65 || (code >= 80 && code <= 82)) return { text: 'Hujan', icon: '🌧️' };
+      if (code >= 95) return { text: 'Hujan petir', icon: '⛈️' };
+      return { text: 'Berawan', icon: '⛅' };
+    }
+
+    function updateWeatherUI() {
+      const z = weatherZones[activeZone];
+      document.getElementById('mainTempValue').textContent = `${Math.round(z.temp)}°C`;
+      document.getElementById('feelsLikeLabel').textContent = `Terasa ${Math.round(z.feelsLike)}°`;
+      document.getElementById('mainWeatherDesc').textContent = z.desc;
+      document.getElementById('tempRangeValue').textContent = z.range;
+      document.getElementById('rainProbValue').textContent = z.rainProb;
+      document.getElementById('humidityValue').textContent = z.humidity;
+      document.getElementById('aqiValue').textContent = z.aqi;
+
+      document.getElementById('miniTempText').textContent = `${Math.round(z.temp)}°C`;
+      document.getElementById('miniZoneText').textContent = z.name;
+      document.getElementById('miniSubText').textContent = `${z.desc} • Hujan ${z.rainProb}`;
+      document.getElementById('miniAqiBadge').textContent = z.aqiNum;
+
+      const switchLabel = document.getElementById('miniSwitchCityLabel');
+      if (switchLabel) switchLabel.textContent = activeZone === 'pontianak' ? 'Kubu Raya' : 'Pontianak';
+
+      document.querySelectorAll('.weather-zone-btn').forEach((btn) => {
+        const isCurrent = btn.getAttribute('data-zone') === activeZone;
+        btn.className = isCurrent
+          ? 'weather-zone-btn rounded-full px-3.5 py-1 text-xs font-semibold text-white bg-white/15 transition'
+          : 'weather-zone-btn rounded-full px-3.5 py-1 text-xs font-medium text-white/60 hover:text-white transition';
+      });
+
+      // Render 4-day forecast strip
+      const strip = document.getElementById('forecastStrip');
+      if (strip && z.forecast && z.forecast.length > 0) {
+        strip.innerHTML = '';
+        z.forecast.slice(0, 4).forEach((d, idx) => {
+          const item = document.createElement('div');
+          item.className = idx === 0
+            ? 'glass-pill-active rounded-2xl py-2 px-1 text-center'
+            : 'glass-tile rounded-2xl py-2 px-1 text-center';
+          item.innerHTML = `
+            <p class="text-[11px] ${idx === 0 ? 'font-semibold text-white' : 'text-white/70'}">${d.day}</p>
+            <p class="text-sm my-0.5" aria-hidden="true">${d.icon}</p>
+            <p class="text-[10px] ${idx === 0 ? 'text-white/90' : 'text-white/60'}">${d.max}° | ${d.min}°</p>
+          `;
+          strip.appendChild(item);
+        });
+      }
+    }
+
+    async function fetchLiveWeatherAndAqi() {
+      const refreshIcon = document.getElementById('refreshIcon');
+      refreshIcon?.classList.add('animate-spin');
+      try {
+        for (const key of ['pontianak', 'kuburaya']) {
+          const z = weatherZones[key];
+          const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${z.lat}&longitude=${z.lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=4&timezone=Asia%2FJakarta`;
+          const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${z.lat}&longitude=${z.lon}&current=us_aqi&timezone=Asia%2FJakarta`;
+
+          const [wRes, aRes] = await Promise.all([
+            fetch(weatherUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+            fetch(aqiUrl).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+          ]);
+
+          if (wRes && wRes.current) {
+            z.temp = wRes.current.temperature_2m;
+            z.feelsLike = wRes.current.apparent_temperature;
+            z.humidity = `${wRes.current.relative_humidity_2m}%`;
+            z.desc = wmoToInfo(wRes.current.weather_code).text;
+
+            const days = wRes.daily?.time || [];
+            const maxs = wRes.daily?.temperature_2m_max || [];
+            const mins = wRes.daily?.temperature_2m_min || [];
+            const codes = wRes.daily?.weather_code || [];
+            const probs = wRes.daily?.precipitation_probability_max || [];
+
+            if (mins[0] !== undefined && maxs[0] !== undefined) {
+              z.range = `${Math.round(mins[0])}° – ${Math.round(maxs[0])}°`;
+            }
+            if (probs[0] !== undefined) {
+              z.rainProb = `${probs[0]}%`;
+            }
+
+            const dayFmt = new Intl.DateTimeFormat('id-ID', { weekday: 'short', timeZone: 'Asia/Jakarta' });
+            z.forecast = days.slice(0, 4).map((iso, i) => ({
+              day: i === 0 ? 'Hari Ini' : dayFmt.format(new Date(iso + 'T12:00:00+07:00')),
+              icon: wmoToInfo(codes[i]).icon,
+              max: Math.round(maxs[i]),
+              min: Math.round(mins[i])
+            }));
+          }
+
+          if (aRes && aRes.current && aRes.current.us_aqi !== undefined) {
+            const n = aRes.current.us_aqi;
+            const s = n <= 50 ? 'Baik' : n <= 100 ? 'Sedang' : 'Buruk';
+            z.aqi = `${n} • ${s}`;
+            z.aqiNum = String(n);
+          }
+        }
+        updateWeatherUI();
+      } catch (e) {
+        console.warn('Weather offline fallback:', e);
+      } finally {
+        setTimeout(() => refreshIcon?.classList.remove('animate-spin'), 400);
+      }
+    }
+
+    async function fetchLiveGoogleMapsTraffic() {
+      const badgeEl = document.getElementById('trafficUpdatedBadge');
+      const listEl = document.getElementById('trafficCorridorList');
+      if (!listEl) return;
+
+      if (badgeEl) badgeEl.textContent = '...';
+      try {
+        let data = null;
+        if (window.desktopWidget && typeof window.desktopWidget.fetchLiveTraffic === 'function') {
+          data = await window.desktopWidget.fetchLiveTraffic();
+        } else {
+          const res = await fetch('api.php?action=traffic');
+          if (res.ok) {
+            const j = await res.json();
+            data = j.traffic || null;
+          }
+        }
+
+        if (!data || !Array.isArray(data.corridors) || data.corridors.length === 0) throw new Error('empty');
+        if (badgeEl) badgeEl.textContent = `Google Maps • ${data.updatedWib}`;
+
+        const shortLabels = {
+          macet: { text: 'Macet', dot: 'bg-rose-500', cls: 'text-rose-300' },
+          padat: { text: 'Padat', dot: 'bg-amber-400', cls: 'text-amber-300' },
+          ramai: { text: 'Ramai', dot: 'bg-sky-400', cls: 'text-sky-300' },
+          lancar: { text: 'Lancar', dot: 'bg-emerald-400', cls: 'text-emerald-300' }
+        };
+
+        listEl.innerHTML = '';
+        data.corridors.forEach((c) => {
+          const st = shortLabels[c.level] || shortLabels.lancar;
+          const tile = document.createElement('a');
+          tile.href = c.mapsUrl || 'https://www.google.com/maps/@-0.052,109.365,13z/data=!5m1!1e1';
+          tile.target = '_blank';
+          tile.rel = 'noopener noreferrer';
+          tile.title = `Verifikasi arus langsung ${c.name} di Google Maps`;
+          tile.className = 'glass-tile rounded-2xl px-3 py-2.5 space-y-1 block group';
+          tile.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5">
+                <span class="h-1.5 w-1.5 rounded-full ${st.dot} shrink-0"></span>
+                <span class="text-[10px] font-semibold uppercase tracking-wider ${st.cls}">${st.text}</span>
+              </div>
+              <span class="text-[10px] text-white/30 group-hover:text-white/70 transition" aria-hidden="true">↗</span>
+            </div>
+            <p class="text-xs font-medium text-white/95 leading-snug break-words">${c.name}</p>
+          `;
+          listEl.appendChild(tile);
+        });
+      } catch {
+        if (badgeEl) badgeEl.textContent = 'Offline';
+        listEl.innerHTML = '<div class="glass-tile rounded-2xl p-3 col-span-full text-xs text-white/55">Status Google Maps sedang offline.</div>';
+      }
+    }
+
+    async function refreshCctvLiveStatuses() {
+      try {
+        let statuses = null;
+        if (window.desktopWidget && typeof window.desktopWidget.fetchCctvStatuses === 'function') {
+          statuses = await window.desktopWidget.fetchCctvStatuses();
+        } else {
+          const res = await fetch('api.php?action=cctv');
+          if (res.ok) {
+            const j = await res.json();
+            statuses = j.statuses || null;
+          }
+        }
+        if (!statuses) return;
+
+        let liveCount = 0;
+        document.querySelectorAll('.cctv-item').forEach((item) => {
+          const vid = item.getAttribute('data-video-id');
+          if (!vid || !(vid in statuses)) return;
+          const isLive = Boolean(statuses[vid]);
+          if (isLive) liveCount++;
+
+          const dot = item.querySelector('.cctv-dot');
+          const txt = item.querySelector('.cctv-status-text');
+          const btn = item.querySelector('.watch-cctv-btn');
+
+          if (isLive) {
+            if (dot) dot.className = 'cctv-dot h-1.5 w-1.5 rounded-full bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.85)] shrink-0';
+            if (txt) { txt.className = 'cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-rose-300'; txt.textContent = 'LIVE'; }
+            if (btn) { btn.disabled = false; btn.textContent = '▶'; btn.className = 'watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white shrink-0'; }
+          } else {
+            if (dot) dot.className = 'cctv-dot h-1.5 w-1.5 rounded-full bg-white/30 shrink-0';
+            if (txt) { txt.className = 'cctv-status-text text-[10px] font-semibold uppercase tracking-wider text-white/40'; txt.textContent = 'OFF'; }
+            if (btn) { btn.disabled = true; btn.textContent = '–'; btn.className = 'watch-cctv-btn glass-pill rounded-full w-7 h-7 flex items-center justify-center text-[10px] text-white/30 opacity-50 cursor-not-allowed shrink-0'; }
+          }
+        });
+
+        const miniBadge = document.getElementById('miniCctvBadge');
+        if (miniBadge) miniBadge.textContent = `${liveCount} LIVE`;
+      } catch {}
+    }
+
+    async function fetchLiveNewsFeed() {
+      const list = document.getElementById('liveRssList');
+      const tsEl = document.getElementById('liveRssTimestamp');
+      if (!list) return;
+
+      if (tsEl) tsEl.textContent = '...';
+      try {
+        let items = [];
+        if (window.desktopWidget && typeof window.desktopWidget.fetchLiveNews === 'function') {
+          items = await window.desktopWidget.fetchLiveNews();
+        } else {
+          const res = await fetch('api.php?action=news');
+          if (res.ok) {
+            const data = await res.json();
+            items = data.liveNews || [];
+          }
+        }
+
+        if (items && items.length > 0) {
+          items.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+          list.innerHTML = '';
+          items.slice(0, 3).forEach((item) => {
+            const row = document.createElement('article');
+            row.className = 'py-2.5 first:pt-0.5 last:pb-0.5 space-y-1';
+
+            const a = document.createElement('a');
+            a.href = item.link;
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+            a.className = 'text-xs font-medium text-white/95 hover:text-sky-300 leading-snug block break-words transition';
+            a.textContent = item.title;
+
+            const meta = document.createElement('p');
+            meta.className = 'text-[11px] text-white/50 break-words';
+            meta.textContent = `${item.source || 'Google News'} • ${item.timestamp || 'Terkini'}`;
+
+            row.append(a, meta);
+            list.appendChild(row);
+          });
+
+          if (tsEl) {
+            tsEl.textContent = new Date().toLocaleTimeString('id-ID', {
+              timeZone: 'Asia/Jakarta',
+              hour: '2-digit',
+              minute: '2-digit'
+            }) + ' WIB';
+          }
+        } else {
+          list.innerHTML = '<p class="py-2 text-xs text-white/50">Belum ada berita terbaru.</p>';
+        }
+      } catch {
+        if (tsEl) tsEl.textContent = 'Offline';
+        list.innerHTML = '<p class="py-2 text-xs text-white/50">Mode offline.</p>';
+      }
+    }
+
+    function updateClockAndDate() {
+      const now = new Date();
+      const clockEl = document.getElementById('liveClockWib');
+      if (clockEl) {
+        clockEl.textContent = new Intl.DateTimeFormat('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        }).format(now) + ' WIB';
+      }
+
+      const dayEl = document.getElementById('currentDayLabel');
+      const dateShortEl = document.getElementById('currentDateShortLabel');
+      if (dayEl) {
+        dayEl.textContent = new Intl.DateTimeFormat('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          weekday: 'long'
+        }).format(now);
+      }
+      if (dateShortEl) {
+        dateShortEl.textContent = new Intl.DateTimeFormat('id-ID', {
+          timeZone: 'Asia/Jakarta',
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        }).format(now);
+      }
+    }
+
+    function setCctvArea(area) {
+      activeCctvArea = area;
+      document.querySelectorAll('.cctv-area-chip').forEach((chip) => {
+        const isCurrent = chip.getAttribute('data-area') === area;
+        chip.className = isCurrent
+          ? 'cctv-area-chip glass-pill-active rounded-full px-2.5 py-0.5 text-[10px] font-semibold'
+          : 'cctv-area-chip glass-pill rounded-full px-2.5 py-0.5 text-[10px] text-white/70';
+      });
+      filterCctv();
+    }
+
+    function filterCctv() {
+      const query = (document.getElementById('cctvSearchInput')?.value || '').toLowerCase().trim();
+      const items = document.querySelectorAll('.cctv-item');
+      const emptyMsg = document.getElementById('cctvEmptyMsg');
+      const countBadge = document.getElementById('cctvCountBadge');
+      let visibleCount = 0;
+
+      items.forEach((item) => {
+        const itemArea = item.getAttribute('data-area') || '';
+        const itemName = (item.getAttribute('data-name') || '').toLowerCase();
+        const show = (activeCctvArea === 'all' || itemArea === activeCctvArea) && (!query || itemName.includes(query));
+        item.classList.toggle('hidden', !show);
+        if (show) visibleCount++;
+      });
+
+      if (countBadge) countBadge.textContent = String(visibleCount);
+      if (emptyMsg) emptyMsg.classList.toggle('hidden', visibleCount > 0);
+    }
+
+    function openCctvModal(videoId, title) {
+      const dialog = document.getElementById('cctvModal');
+      const titleEl = document.getElementById('cctvModalTitle');
+      const iframe = document.getElementById('cctvIframe');
+      const extLink = document.getElementById('cctvExternalLink');
+
+      if (!dialog || !iframe) return;
+      if (titleEl) titleEl.textContent = title;
+      const originParam = location.protocol.startsWith('http') ? `&origin=${encodeURIComponent(location.origin)}` : '';
+      iframe.src = `https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&mute=1&playsinline=1&rel=0${originParam}`;
+      if (extLink) extLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+      dialog.showModal();
+    }
+
+    function setupDialogs() {
+      const cctvModal = document.getElementById('cctvModal');
+      if (cctvModal) {
+        cctvModal.addEventListener('close', () => {
+          cctvModal.returnValue = '';
+          const iframe = document.getElementById('cctvIframe');
+          if (iframe) iframe.src = 'about:blank';
+        });
+      }
+
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+          dialog.addEventListener('click', (event) => {
+            if (event.target !== dialog) return;
+            const rect = dialog.getBoundingClientRect();
+            if (rect.top <= event.clientY && event.clientY <= rect.top + rect.height &&
+                rect.left <= event.clientX && event.clientX <= rect.left + rect.width) return;
+            dialog.close();
+          });
+        }
+      }
+    }
+
+    function measureExactMiniHeight() {
+      const shellEl = document.getElementById('widgetShell');
+      if (!shellEl) return 215;
+      return Math.ceil(shellEl.getBoundingClientRect().height + 12);
+    }
+
+    function setMiniMode(enabled) {
+      isMiniMode = enabled;
+      const miniContainer = document.getElementById('miniPillContainer');
+      const fullContainer = document.getElementById('fullWidgetContainer');
+      const toggleBtn = document.getElementById('toggleMiniModeBtn');
+      const iconMin = document.getElementById('iconMinimize');
+      const iconMax = document.getElementById('iconMaximize');
+
+      document.documentElement.classList.toggle('is-mini-mode', enabled);
+      miniContainer?.classList.toggle('hidden', !enabled);
+      fullContainer?.classList.toggle('hidden', enabled);
+      toggleBtn?.setAttribute('aria-pressed', String(enabled));
+      toggleBtn?.setAttribute('aria-label', enabled ? 'Maximize overlay' : 'Minimize overlay');
+      toggleBtn?.setAttribute('title', enabled ? 'Maximize' : 'Minimize');
+      iconMin?.classList.toggle('hidden', enabled);
+      iconMax?.classList.toggle('hidden', !enabled);
+
+      if (enabled) {
+        const scrollBody = document.getElementById('scrollBody');
+        if (scrollBody) scrollBody.scrollTop = 0;
+        window.scrollTo(0, 0);
+      }
+
+      requestAnimationFrame(() => {
+        const exactHeight = measureExactMiniHeight();
+        if (window.desktopWidget && typeof window.desktopWidget.setMiniMode === 'function') {
+          window.desktopWidget.setMiniMode(enabled, exactHeight);
+        }
+      });
+    }
+
+    function setupDesktopResizeHandles() {
+      if (!window.desktopWidget || typeof window.desktopWidget.getBounds !== 'function') return;
+
+      const widthInput = document.getElementById('widthRangeInput');
+      const heightInput = document.getElementById('heightRangeInput');
+      const widthText = document.getElementById('widthPxText');
+      const heightText = document.getElementById('heightPxText');
+
+      function syncSliders(bounds) {
+        if (!bounds) return;
+        if (widthInput && widthText) { widthInput.value = String(bounds.width); widthText.textContent = String(bounds.width); }
+        if (!bounds.isMiniMode && heightInput && heightText) { heightInput.value = String(bounds.height); heightText.textContent = String(bounds.height); }
+      }
+
+      window.desktopWidget.getBounds().then(syncSliders).catch(() => {});
+      if (typeof window.desktopWidget.onBoundsChanged === 'function') window.desktopWidget.onBoundsChanged(syncSliders);
+
+      widthInput?.addEventListener('input', () => {
+        const w = Number(widthInput.value);
+        if (widthText) widthText.textContent = String(w);
+        window.desktopWidget.setBounds({ width: w });
+      });
+
+      heightInput?.addEventListener('input', () => {
+        const h = Number(heightInput.value);
+        if (heightText) heightText.textContent = String(h);
+        if (!isMiniMode) window.desktopWidget.setBounds({ height: h });
+      });
+
+      document.querySelectorAll('.size-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const w = Number(btn.getAttribute('data-preset-w') || 490);
+          const h = Number(btn.getAttribute('data-preset-h') || 790);
+          window.desktopWidget.setBounds(isMiniMode ? { width: w } : { width: w, height: h });
+        });
+      });
+
+      document.querySelectorAll('.resize-zone').forEach((handle) => {
+        let startScreenX = 0, startScreenY = 0, startBounds = null;
+        const dir = handle.getAttribute('data-dir') || 'se';
+
+        handle.addEventListener('pointerdown', async (event) => {
+          if (event.button !== 0) return;
+          event.preventDefault();
+          startScreenX = event.screenX;
+          startScreenY = event.screenY;
+          handle.setPointerCapture(event.pointerId);
+          startBounds = await window.desktopWidget.getBounds();
+        });
+
+        handle.addEventListener('pointermove', (event) => {
+          if (!handle.hasPointerCapture(event.pointerId) || !startBounds) return;
+          const dx = event.screenX - startScreenX;
+          const dy = event.screenY - startScreenY;
+          let { x: newX, y: newY, width: newW, height: newH } = startBounds;
+          const minW = 330, minH = isMiniMode ? 160 : 320;
+
+          if (dir.includes('e')) newW = Math.max(minW, startBounds.width + dx);
+          if (dir.includes('w')) { const cw = startBounds.width - dx; if (cw >= minW) { newW = cw; newX = startBounds.x + dx; } }
+          if (dir.includes('s')) newH = Math.max(minH, startBounds.height + dy);
+          if (dir.includes('n')) { const ch = startBounds.height - dy; if (ch >= minH) { newH = ch; newY = startBounds.y + dy; } }
+
+          window.desktopWidget.setBounds({ x: newX, y: newY, width: newW, height: newH });
+        });
+
+        handle.addEventListener('lostpointercapture', () => { startBounds = null; });
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateClockAndDate();
+      setInterval(updateClockAndDate, 1000);
+      setupDialogs();
+      updateWeatherUI();
+
+      document.querySelectorAll('.weather-zone-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeZone = btn.getAttribute('data-zone') || 'pontianak';
+          updateWeatherUI();
+        });
+      });
+
+      document.getElementById('miniSwitchCityBtn')?.addEventListener('click', () => {
+        activeZone = activeZone === 'pontianak' ? 'kuburaya' : 'pontianak';
+        updateWeatherUI();
+        if (isMiniMode && window.desktopWidget?.setContentHeight) {
+          requestAnimationFrame(() => window.desktopWidget.setContentHeight(measureExactMiniHeight()));
+        }
+      });
+
+      document.getElementById('refreshTrafficBtn')?.addEventListener('click', fetchLiveGoogleMapsTraffic);
+      document.getElementById('fetchLiveNewsBtn')?.addEventListener('click', fetchLiveNewsFeed);
+      document.getElementById('cctvSearchInput')?.addEventListener('input', filterCctv);
+
+      document.querySelectorAll('.cctv-area-chip').forEach((chip) => {
+        chip.addEventListener('click', () => setCctvArea(chip.getAttribute('data-area') || 'all'));
+      });
+
+      document.querySelectorAll('.watch-cctv-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          const vid = btn.getAttribute('data-video-id');
+          const title = btn.getAttribute('data-video-title');
+          if (vid) openCctvModal(vid, title || 'CCTV');
+        });
+      });
+
+      document.getElementById('toggleMiniModeBtn')?.addEventListener('click', () => setMiniMode(!isMiniMode));
+      document.getElementById('refreshDataBtn')?.addEventListener('click', () => {
+        fetchLiveWeatherAndAqi();
+        fetchLiveGoogleMapsTraffic();
+        refreshCctvLiveStatuses();
+        fetchLiveNewsFeed();
+      });
+
+      const opacityInput = document.getElementById('opacityRangeInput');
+      const opacityText = document.getElementById('opacityPercentText');
+      const opacityBadge = document.getElementById('opacitySummaryBadge');
+      document.documentElement.style.setProperty('--widget-opacity', '0.95');
+      opacityInput?.addEventListener('input', () => {
+        const val = Number(opacityInput.value);
+        document.documentElement.style.setProperty('--widget-opacity', (val / 100).toFixed(2));
+        if (opacityText) opacityText.textContent = `${val}%`;
+        if (opacityBadge) opacityBadge.textContent = `${val}%`;
+      });
+
+      if (window.desktopWidget) {
+        document.documentElement.classList.add('is-desktop-overlay');
+        document.title = '';
+
+        const pinBtn = document.getElementById('pinOverlayBtn');
+        const minBtn = document.getElementById('minimizeOverlayBtn');
+        const sizeControls = document.getElementById('desktopSizeControls');
+
+        pinBtn?.classList.remove('hidden');
+        pinBtn?.classList.add('inline-flex');
+        minBtn?.classList.remove('hidden');
+        sizeControls?.classList.remove('hidden');
+
+        pinBtn?.addEventListener('click', async () => {
+          const pinned = await window.desktopWidget.toggleAlwaysOnTop();
+          pinBtn.setAttribute('aria-pressed', String(pinned));
+          pinBtn.className = pinned
+            ? 'glass-pill-active rounded-full p-1.5 text-sky-300 inline-flex items-center justify-center'
+            : 'glass-pill rounded-full p-1.5 text-white/70 hover:text-white inline-flex items-center justify-center';
+        });
+
+        minBtn?.addEventListener('click', () => window.desktopWidget.hideToTray());
+        if (typeof window.desktopWidget.onToggleMiniMode === 'function') {
+          window.desktopWidget.onToggleMiniMode((state) => setMiniMode(state));
+        }
+
+        setupDesktopResizeHandles();
+
+        const shellEl = document.getElementById('widgetShell');
+        if (shellEl && 'ResizeObserver' in window) {
+          const ro = new ResizeObserver(() => {
+            if (isMiniMode && typeof window.desktopWidget.setContentHeight === 'function') {
+              window.desktopWidget.setContentHeight(measureExactMiniHeight());
+            }
+          });
+          ro.observe(shellEl);
+        }
+      }
+
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      fetchLiveWeatherAndAqi();
+      fetchLiveGoogleMapsTraffic();
+      refreshCctvLiveStatuses();
+      fetchLiveNewsFeed();
+
+      setInterval(fetchLiveWeatherAndAqi, 10 * 60 * 1000);
+      setInterval(fetchLiveGoogleMapsTraffic, 2 * 60 * 1000);
+      setInterval(fetchLiveNewsFeed, 10 * 60 * 1000);
+    });
+  </script>
+</body>
+</html>
