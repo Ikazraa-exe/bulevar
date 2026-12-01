@@ -225,6 +225,18 @@ async function fetchGoogleMapsTrafficStatus() {
   return { updatedWib, corridors: results };
 }
 
+async function isYoutubeEmbeddable(id) {
+  try {
+    const res = await fetch(
+      `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}&format=json`,
+      { cache: 'no-store' }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function fetchCctvLiveStatuses() {
   const statusMap = {};
   await Promise.all(
@@ -236,19 +248,23 @@ async function fetchCctvLiveStatuses() {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36'
           }
         });
-        if (!res.ok) {
-          statusMap[id] = false;
-          return;
+        if (res.ok) {
+          const html = await res.text();
+          // Jika halaman watch asli terbaca (tidak kena bot-check/consent IP cloud), cek status live langsung
+          if (html.includes('"videoDetails"')) {
+            const isLiveNow = html.includes('"isLiveNow":true') || html.includes('"isLive":true');
+            const isUnavail =
+              html.includes('"status":"ERROR"') ||
+              html.includes('"status":"UNPLAYABLE"') ||
+              html.includes('Video unavailable');
+            statusMap[id] = Boolean(isLiveNow && !isUnavail);
+            return;
+          }
         }
-        const html = await res.text();
-        const isLiveNow = html.includes('"isLiveNow":true') || html.includes('"isLive":true');
-        const isUnavail =
-          html.includes('"status":"ERROR"') ||
-          html.includes('"status":"UNPLAYABLE"') ||
-          html.includes('Video unavailable');
-        statusMap[id] = Boolean(isLiveNow && !isUnavail);
+        // Fallback resmi via YouTube oEmbed saat IP server cloud dibatasi YouTube
+        statusMap[id] = await isYoutubeEmbeddable(id);
       } catch {
-        statusMap[id] = false;
+        statusMap[id] = await isYoutubeEmbeddable(id);
       }
     })
   );
