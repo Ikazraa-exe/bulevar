@@ -10,6 +10,8 @@ const {
 
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
+const REMOTE_APP_URL = 'https://bulevar.vercel.app/';
+
 let mainWindow = null;
 let tray = null;
 let localServer = null;
@@ -141,8 +143,7 @@ function positionWindow(place = 'top-center') {
   });
 }
 
-function configureEmbedHeaders(port) {
-  const originUrl = `http://localhost:${port}`;
+function configureEmbedHeaders(originUrl) {
   session.defaultSession.webRequest.onBeforeSendHeaders(
     {
       urls: [
@@ -164,7 +165,7 @@ function configureEmbedHeaders(port) {
   );
 }
 
-function createOverlayWindow(port) {
+function createOverlayWindow(targetUrl) {
   const display = screen.getPrimaryDisplay();
   const { width: workWidth, x: workX, y: workY } = display.workArea;
 
@@ -221,7 +222,20 @@ function createOverlayWindow(port) {
   });
 
   mainWindow.setAlwaysOnTop(isAlwaysOnTop);
-  mainWindow.loadURL(`http://localhost:${port}/index.html`);
+  mainWindow.loadURL(targetUrl);
+
+  let fallbackTriggered = false;
+  mainWindow.webContents.on('did-fail-load', async (_event, errorCode, _desc, validatedUrl) => {
+    if (fallbackTriggered || errorCode === -3) return;
+    if (validatedUrl && validatedUrl.startsWith(REMOTE_APP_URL)) {
+      fallbackTriggered = true;
+      const port = await startInternalHttpServer();
+      configureEmbedHeaders(`http://localhost:${port}`);
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.loadURL(`http://localhost:${port}/index.html`);
+      }
+    }
+  });
 
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('http://') || url.startsWith('https://')) {
@@ -290,6 +304,14 @@ function rebuildTrayMenu() {
       click: (item) => {
         isAlwaysOnTop = item.checked;
         if (mainWindow) mainWindow.setAlwaysOnTop(isAlwaysOnTop);
+      }
+    },
+    {
+      label: 'Jalankan Otomatis saat Windows Nyala',
+      type: 'checkbox',
+      checked: app.getLoginItemSettings().openAtLogin,
+      click: (item) => {
+        app.setLoginItemSettings({ openAtLogin: item.checked });
       }
     },
     { type: 'separator' },
@@ -415,13 +437,19 @@ ipcMain.handle('fetch-live-traffic', () => fetchGoogleMapsTrafficStatus());
 ipcMain.handle('fetch-cctv-statuses', () => fetchCctvLiveStatuses());
 
 app.whenReady().then(async () => {
-  const port = await startInternalHttpServer();
-  configureEmbedHeaders(port);
-  createOverlayWindow(port);
+  const useRemote = app.isPackaged || process.env.BULEVAR_REMOTE === '1';
+  if (useRemote) {
+    configureEmbedHeaders('https://bulevar.vercel.app');
+    createOverlayWindow(REMOTE_APP_URL);
+  } else {
+    const port = await startInternalHttpServer();
+    configureEmbedHeaders(`http://localhost:${port}`);
+    createOverlayWindow(`http://localhost:${port}/index.html`);
+  }
 
   try {
     tray = new Tray(createTrayIcon());
-    tray.setToolTip('Pontianak – Kubu Raya Overlay');
+    tray.setToolTip('Bulevar — Pontianak & Kubu Raya');
     tray.on('click', () => {
       if (!mainWindow) return;
       if (mainWindow.isVisible()) mainWindow.hide();

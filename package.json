@@ -6,7 +6,32 @@
   "scripts": {
     "prestart": "node setup-electron.js",
     "start": "electron .",
-    "serve": "node server.js"
+    "serve": "node server.js",
+    "dist": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "id.kalbar.bulevar.widget",
+    "productName": "Bulevar",
+    "files": [
+      "main.js",
+      "preload.js",
+      "live-data.js",
+      "index.html",
+      "icon.svg",
+      "manifest.webmanifest",
+      "sw.js"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Bulevar-Widget.exe"
+    }
   },
   "keywords": [
     "pontianak",
@@ -20,6 +45,7 @@
   "author": "Daily Update Pontianak - Kubu Raya",
   "license": "MIT",
   "devDependencies": {
-    "electron": "^35.0.0"
+    "electron": "^35.0.0",
+    "electron-builder": "^26.18.0"
   }
 }
