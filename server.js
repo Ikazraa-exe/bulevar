@@ -25,7 +25,15 @@ const MIME_TYPES = {
   '.ico': 'image/x-icon'
 };
 
-const server = http.createServer(async (req, res) => {
+const STATIC_FILES = {
+  '/': path.join(__dirname, 'index.html'),
+  '/index.html': path.join(__dirname, 'index.html'),
+  '/icon.svg': path.join(__dirname, 'icon.svg'),
+  '/manifest.webmanifest': path.join(__dirname, 'manifest.webmanifest'),
+  '/sw.js': path.join(__dirname, 'sw.js')
+};
+
+const requestHandler = async (req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
 
   if (parsedUrl.pathname === '/api.php' || parsedUrl.pathname.startsWith('/api/')) {
@@ -33,7 +41,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Access-Control-Allow-Origin': '*',
-      'Cache-Control': 'public, max-age=60'
+      'Cache-Control': 'public, max-age=60, s-maxage=60, stale-while-revalidate=120'
     });
     try {
       if (action === 'traffic') {
@@ -52,9 +60,11 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  let filePath = parsedUrl.pathname === '/' ? '/index.html' : parsedUrl.pathname;
-  const safePath = path.normalize(filePath).replace(/^(\.\.[\/\\])+/, '');
-  const absPath = path.join(__dirname, safePath);
+  let absPath = STATIC_FILES[parsedUrl.pathname];
+  if (!absPath) {
+    const safePath = path.normalize(parsedUrl.pathname).replace(/^(\.\.[\/\\])+/, '');
+    absPath = path.join(__dirname, safePath);
+  }
 
   fs.readFile(absPath, (err, content) => {
     if (err) {
@@ -69,22 +79,28 @@ const server = http.createServer(async (req, res) => {
     });
     res.end(content);
   });
-});
+};
 
-server.listen(PORT, '0.0.0.0', () => {
-  const nets = os.networkInterfaces();
-  let lanIp = 'localhost';
-  for (const name of Object.keys(nets)) {
-    for (const net of nets[name]) {
-      if (net.family === 'IPv4' && !net.internal) {
-        lanIp = net.address;
-        break;
+const server = http.createServer(requestHandler);
+
+if (require.main === module) {
+  server.listen(PORT, '0.0.0.0', () => {
+    const nets = os.networkInterfaces();
+    let lanIp = 'localhost';
+    for (const name of Object.keys(nets)) {
+      for (const net of nets[name]) {
+        if (net.family === 'IPv4' && !net.internal) {
+          lanIp = net.address;
+          break;
+        }
       }
     }
-  }
-  console.log('==============================================================');
-  console.log('  PONTIANAK - KUBU RAYA WIDGET SERVER AKTIF');
-  console.log(`  - Akses Desktop : http://localhost:${PORT}`);
-  console.log(`  - Akses Android : http://${lanIp}:${PORT}`);
-  console.log('==============================================================');
-});
+    console.log('==============================================================');
+    console.log('  PONTIANAK - KUBU RAYA WIDGET SERVER AKTIF');
+    console.log(`  - Akses Desktop : http://localhost:${PORT}`);
+    console.log(`  - Akses Android : http://${lanIp}:${PORT}`);
+    console.log('==============================================================');
+  });
+}
+
+module.exports = requestHandler;
