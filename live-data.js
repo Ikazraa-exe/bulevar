@@ -239,6 +239,7 @@ async function isYoutubeEmbeddable(id) {
 
 async function fetchCctvLiveStatuses() {
   const statusMap = {};
+  let verifiedCount = 0;
   await Promise.all(
     CCTV_IDS.map(async (id) => {
       try {
@@ -250,8 +251,8 @@ async function fetchCctvLiveStatuses() {
         });
         if (res.ok) {
           const html = await res.text();
-          // Jika halaman watch asli terbaca (tidak kena bot-check/consent IP cloud), cek status live langsung
           if (html.includes('"videoDetails"')) {
+            verifiedCount++;
             const isLiveNow = html.includes('"isLiveNow":true') || html.includes('"isLive":true');
             const isUnavail =
               html.includes('"status":"ERROR"') ||
@@ -261,14 +262,18 @@ async function fetchCctvLiveStatuses() {
             return;
           }
         }
-        // Fallback resmi via YouTube oEmbed saat IP server cloud dibatasi YouTube
-        statusMap[id] = await isYoutubeEmbeddable(id);
+        const embeddable = await isYoutubeEmbeddable(id);
+        if (embeddable) verifiedCount++;
+        statusMap[id] = embeddable;
       } catch {
-        statusMap[id] = await isYoutubeEmbeddable(id);
+        const embeddable = await isYoutubeEmbeddable(id);
+        if (embeddable) verifiedCount++;
+        statusMap[id] = embeddable;
       }
     })
   );
-  return statusMap;
+  // Jika 0 kamera terverifikasi (IP server cloud diblokir YouTube), kembalikan null agar UI tidak mematikan tombol putar
+  return verifiedCount > 0 ? statusMap : null;
 }
 
 async function fetchSortedGoogleNews(limit = 3) {

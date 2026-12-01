@@ -49,7 +49,7 @@ const requestHandler = async (req, res) => {
         res.end(JSON.stringify({ status: 'ok', traffic }));
       } else if (action === 'cctv') {
         const statuses = await fetchCctvLiveStatuses();
-        res.end(JSON.stringify({ status: 'ok', statuses }));
+        res.end(JSON.stringify({ status: statuses ? 'ok' : 'unverified', statuses }));
       } else {
         const liveNews = await fetchSortedGoogleNews(3);
         res.end(JSON.stringify({ status: 'ok', updatedAt: new Date().toISOString(), liveNews }));

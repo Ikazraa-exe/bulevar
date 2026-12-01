@@ -1022,7 +1022,7 @@
             statuses = j.statuses || null;
           }
         }
-        if (!statuses) return;
+        if (!statuses || !Object.values(statuses).some(Boolean)) return;
 
         let liveCount = 0;
         document.querySelectorAll('.cctv-item').forEach((item) => {
