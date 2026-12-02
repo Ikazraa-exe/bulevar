@@ -29,6 +29,8 @@ const STATIC_FILES = {
   '/': path.join(__dirname, 'index.html'),
   '/index.html': path.join(__dirname, 'index.html'),
   '/icon.svg': path.join(__dirname, 'icon.svg'),
+  '/icon.png': path.join(__dirname, 'icon.png'),
+  '/icon.ico': path.join(__dirname, 'icon.ico'),
   '/manifest.webmanifest': path.join(__dirname, 'manifest.webmanifest'),
   '/sw.js': path.join(__dirname, 'sw.js')
 };

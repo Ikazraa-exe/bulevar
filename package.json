@@ -18,10 +18,13 @@
       "live-data.js",
       "index.html",
       "icon.svg",
+      "icon.png",
+      "icon.ico",
       "manifest.webmanifest",
       "sw.js"
     ],
     "win": {
+      "icon": "icon.ico",
       "target": [
         {
           "target": "portable",

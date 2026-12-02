@@ -103,15 +103,11 @@ function startInternalHttpServer() {
 }
 
 function createTrayIcon() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-    <rect width="32" height="32" rx="8" fill="#0f172a"/>
-    <circle cx="16" cy="16" r="9" fill="none" stroke="#38bdf8" stroke-width="3"/>
-    <line x1="5" y1="16" x2="27" y2="16" stroke="#38bdf8" stroke-width="2.5"/>
-    <line x1="16" y1="5" x2="16" y2="27" stroke="#f8fafc" stroke-width="2.5"/>
-  </svg>`;
-  return nativeImage.createFromDataURL(
-    `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`
-  );
+  const pngPath = path.join(__dirname, 'icon.png');
+  if (fs.existsSync(pngPath)) {
+    return nativeImage.createFromPath(pngPath).resize({ width: 32, height: 32 });
+  }
+  return nativeImage.createFromPath(path.join(__dirname, 'icon.ico'));
 }
 
 function positionWindow(place = 'top-center') {
@@ -189,7 +185,8 @@ function createOverlayWindow(targetUrl) {
     skipTaskbar: true,
     autoHideMenuBar: true,
     backgroundColor: '#00000000',
-    title: '',
+    icon: path.join(__dirname, 'icon.ico'),
+    title: 'Bulevar',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
