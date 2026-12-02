@@ -4,4 +4,5 @@ setup-electron.js
 start-desktop-widget.bat
 api.php
 android-widget/
+.github/
 README.md

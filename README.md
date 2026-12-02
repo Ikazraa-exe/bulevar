@@ -4,6 +4,9 @@
 
 Mulai dari cuaca dua zona, potensi banjir rob Sungai Kapuas, kualitas udara (AQI), kondisi lalu lintas koridor utama, hingga 12 *live* CCTV Dishub dan berita lokal terbaru.
 
+- 🌐 **Web Live:** [bulevar.vercel.app](https://bulevar.vercel.app/)
+- 💻 **Download Widget Windows (`.exe`):** [GitHub Releases](https://github.com/Ikazraa-exe/bulevar/releases/latest)
+
 ---
 
 ## ✨ Fitur Utama

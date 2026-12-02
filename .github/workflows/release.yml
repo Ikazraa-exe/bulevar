@@ -1,0 +1,41 @@
+name: Build & Release Windows Widget
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build portable Windows widget (.exe)
+        run: npm run dist
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag -notmatch '^v') { $tag = "v$((Get-Content package.json | ConvertFrom-Json).version)" }
+          $notes = "Portable Windows Desktop Widget (Bulevar-Widget.exe) yang terhubung langsung ke https://bulevar.vercel.app/."
+          gh release create $tag dist/Bulevar-Widget.exe --title "Bulevar Desktop Widget $tag" --notes $notes --latest 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release upload $tag dist/Bulevar-Widget.exe --clobber
+          }
